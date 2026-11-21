@@ -1822,10 +1822,46 @@ def _render_newsletter_product_callout(product_slug: str) -> str:
 </aside>"""
 
 
+# ── Strip internal-workflow sections before rendering ──────────────────────
+# Publishing doctrine (LOCKED): the brief is the only layer readers see.
+# Editor disposition — dropped books, why a title was not chosen — is kept in
+# the MD for cross-checking and must never reach the published page.
+_INTERNAL_SECTIONS = ("books considered but dropped",)
+
+
+def strip_internal_sections(body: str) -> str:
+    """Remove internal-workflow sections from a newsletter body.
+
+    Drops a heading (h2-h6) whose text matches INTERNAL_SECTIONS together with
+    everything under it, up to the next heading of the same or a higher level.
+    The source MD keeps the section; the rendered page must not show it.
+    """
+    lines = body.split("\n")
+    out, skipping, skip_level = [], False, 0
+    for line in lines:
+        heading = re.match(r"^(#{2,6})\s+(.*)$", line)
+        if heading:
+            level = len(heading.group(1))
+            text = heading.group(2).strip().lower()
+            if skipping:
+                if level <= skip_level:
+                    skipping = False
+                else:
+                    continue
+            elif text in _INTERNAL_SECTIONS:
+                skipping = True
+                skip_level = level
+                continue
+        if skipping:
+            continue
+        out.append(line)
+    return "\n".join(out)
+
+
 # ── Generate newsletters.html listing ──────────────────────────────────────
 def generate_newsletter_page(slug: str, meta: dict, body: str) -> str:
     """Render one newsletter page with the site template and per-page canonical."""
-    body_html = inject_adsense_into_body(md_to_html(body, meta), topic=_adsense_topic_from_meta(meta))
+    body_html = inject_adsense_into_body(md_to_html(strip_internal_sections(body), meta), topic=_adsense_topic_from_meta(meta))
     content   = newsletter_page_html(slug, meta, body_html)
     title = meta.get("title", slug)
     desc  = meta.get("summary", f"Bithues Daily Reading Signal: {title}")
