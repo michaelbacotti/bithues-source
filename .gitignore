@@ -63,5 +63,6 @@ bithues-may24/*
 !bithues-may24/fix_reviews_v2.py
 !bithues-may24/fix_thumbs.py
 !bithues-may24/analyze_words.py
+!bithues-may24/make_brief_cover.py
 !bithues-may24/_template.html
 !bithues-may24/_redirects
